@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NewsCrawler - 新闻爬虫平台</title>
+<style>
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;
+  --bg-card:#181a22;
+  --bg-elevated:#1e2030;
+  --bg-input:#14151e;
+  --border:#2a2d3a;
+  --border-hover:#3d4052;
+  --accent:#f0a040;
+  --accent-glow:rgba(240,160,64,.25);
+  --green:#4ade80;
+  --red:#f87171;
+  --yellow:#facc15;
+  --blue:#60a5fa;
+  --text:#e2e4ea;
+  --text-dim:#9295a6;
+  --text-muted:#5e6172;
+  --radius-sm:6px;
+  --radius:10px;
+  --shadow:0 4px 24px rgba(0,0,0,.3);
+  --font:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Fira Code",monospace;
+}
+html{font-size:15px}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6;background-image:radial-gradient(ellipse 80% 60% at 50% -20%,rgba(240,160,64,.06),transparent),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(96,165,250,.04),transparent)}
+.container{max-width:1280px;margin:0 auto;padding:0 24px}
+.header{padding:28px 0 24px;border-bottom:1px solid var(--border);margin-bottom:28px}
+.header-inner{display:flex;align-items:center;gap:16px}
+.logo{width:44px;height:44px;border-radius:var(--radius-sm);background:linear-gradient(135deg,var(--accent),#e8795e);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#0f1117}
+.brand h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em}
+.brand p{font-size:.78rem;color:var(--text-dim);margin-top:2px}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:20px;box-shadow:var(--shadow)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.card-header h2{font-size:.95rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-header h2::before{content:"";width:3px;height:18px;border-radius:2px;background:var(--accent)}
+.source-list{display:flex;flex-direction:column;gap:8px}
+.source-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;background:var(--bg-input);user-select:none}
+.source-item:hover{border-color:var(--border-hover);background:var(--bg-elevated)}
+.source-item.checked{border-color:var(--accent);background:rgba(240,160,64,.06);box-shadow:0 0 0 1px var(--accent-glow)}
+.source-item input[type=checkbox]{display:none}
+.source-check{width:20px;height:20px;border-radius:4px;border:2px solid var(--border-hover);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.source-item.checked .source-check{border-color:var(--accent);background:var(--accent)}
+.source-item.checked .source-check::after{content:"";width:5px;height:9px;border:solid #0f1117;border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-1px}
+.source-info{flex:1;min-width:0}
+.source-label{font-weight:500;font-size:.88rem;display:block}
+.source-url{font-size:.72rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.source-count{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.source-count label{font-size:.72rem;color:var(--text-dim);white-space:nowrap}
+.source-count input{width:56px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:4px 6px;color:var(--text);font-size:.78rem;font-family:var(--font);text-align:center}
+.source-count input:focus{outline:none;border-color:var(--accent)}
+.control-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.control-row+.control-row{margin-top:10px}
+.input-group{display:flex;flex-direction:column;gap:4px;flex:1}
+.input-group label{font-size:.75rem;color:var(--text-dim);font-weight:500}
+.input-group input,.input-group select{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;color:var(--text);font-size:.85rem;font-family:var(--font);transition:border-color .15s}
+.input-group input:focus,.input-group select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
+.toggle-row{display:flex;align-items:center;gap:10px}
+.toggle{width:42px;height:24px;border-radius:12px;background:var(--border);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s}
+.toggle.on::after{transform:translateX(18px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 20px;border:none;border-radius:var(--radius-sm);font-size:.85rem;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#0f1117}
+.btn-primary:hover{filter:brightness(1.1);box-shadow:0 0 20px var(--accent-glow)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{filter:brightness(1.1)}
+.btn-danger:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.btn-sm{padding:6px 14px;font-size:.78rem}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text-dim)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-link{padding:4px 10px;font-size:.75rem;background:rgba(96,165,250,.12);color:var(--blue);border:1px solid rgba(96,165,250,.2);border-radius:var(--radius-sm);text-decoration:none;white-space:nowrap}
+.btn-link:hover{background:rgba(96,165,250,.2);border-color:var(--blue)}
+.left-col{position:sticky;top:24px}
+.log-terminal{background:var(--bg-input);border-radius:var(--radius-sm);padding:14px;font-family:var(--mono);font-size:.75rem;line-height:1.7;height:280px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;border:1px solid var(--border);position:relative;min-height:120px;resize:none}
+.resize-handle{height:6px;background:transparent;cursor:ns-resize;border-radius:2px;margin:4px 0;transition:background .15s;display:flex;align-items:center;justify-content:center}
+.resize-handle:hover,.resize-handle.dragging{background:var(--border-hover)}
+.resize-handle::after{content:"";width:32px;height:3px;background:var(--border);border-radius:2px}
+.log-info{color:var(--text-dim)}.log-success{color:var(--green)}.log-error{color:var(--red)}.log-warning{color:var(--yellow)}
+.status-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:500}
+.status-badge::before{content:"";width:8px;height:8px;border-radius:50%}
+.status-running{background:rgba(240,160,64,.1);color:var(--accent)}.status-running::before{background:var(--accent);animation:pulse 1.2s infinite}
+.status-idle{background:rgba(74,222,128,.1);color:var(--green)}.status-idle::before{background:var(--green)}
+.status-error{background:rgba(248,113,113,.1);color:var(--red)}.status-error::before{background:var(--red)}
+@keyframes pulse{0%,to{opacity:1}50%{opacity:.4}}
+.progress-row{display:flex;align-items:center;gap:10px;font-size:.78rem;margin-bottom:6px}
+.progress-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.progress-pending{background:var(--text-muted)}.progress-running{background:var(--accent);animation:pulse 1.2s infinite}.progress-done{background:var(--green)}.progress-error{background:var(--red)}.progress-skipped{background:var(--yellow)}
+
+/* ---- Results Table ---- */
+.result-table-wrap{overflow-x:auto}
+.result-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.result-table thead{position:sticky;top:0;z-index:1}
+.result-table th{text-align:left;padding:10px 14px;font-size:.75rem;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--border);background:var(--bg-card);white-space:nowrap}
+.result-table td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+.result-table tbody tr{transition:background .12s}
+.result-table tbody tr:hover{background:var(--bg-elevated)}
+.col-summary{min-width:280px;max-width:500px}
+.col-summary .summary-text{color:var(--text);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.col-summary .orig-title{font-size:.72rem;color:var(--text-muted);margin-top:3px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.col-time{white-space:nowrap;color:var(--text-dim);font-size:.78rem;min-width:90px}
+.col-source{white-space:nowrap}
+.col-link{white-space:nowrap;text-align:center;min-width:80px}
+.source-tag{display:inline-block;background:rgba(240,160,64,.12);color:var(--accent);padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:500;white-space:nowrap}
+
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:3rem;margin-bottom:12px}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:var(--radius-sm);font-size:.85rem;font-weight:500;animation:slideUp .3s ease;z-index:999}
+.toast.success{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.3)}
+.toast.error{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.3)}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.filter-bar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.filter-bar select{background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;color:var(--text);font-size:.8rem;font-family:var(--font)}
+.export-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border);margin-top:12px}
+.count-badge{font-size:.72rem;color:var(--text-dim);background:var(--bg-input);padding:2px 8px;border-radius:8px}
+</style>
+</head>
+<body>
+
+<div class="container">
+ <div class="header">
+  <div class="header-inner">
+   <div class="logo">N</div>
+   <div class="brand">
+    <h1>NewsCrawler</h1>
+    <p>新闻爬虫平台 · 自动采集 · 智能摘要</p>
+   </div>
+  </div>
+ </div>
+
+ <div class="grid">
+  <!-- Left panel: sources + controls -->
+  <div class="left-col">
+   <div class="card">
+    <div class="card-header"><h2>新闻源</h2></div>
+    <div class="source-list" id="sourceList"></div>
+   </div>
+
+   <div class="card">
+    <div class="card-header"><h2>抓取控制</h2></div>
+    <div class="control-row">
+     <div class="toggle-row">
+      <div class="toggle" id="todayToggle" onclick="toggleToday()"></div>
+      <span style="font-size:.82rem;color:var(--text-dim)">仅今日</span>
+     </div>
+     <span style="font-size:.72rem;color:var(--text-muted)">每个源的条数在上方设置</span>
+    </div>
+    <div class="control-row" style="margin-top:12px">
+     <button class="btn btn-primary" id="startBtn" onclick="startCrawl()">开始抓取</button>
+     <button class="btn btn-danger" id="stopBtn" onclick="stopCrawl()" disabled>停止</button>
+    </div>
+   </div>
+
+   <!-- Scheduler -->
+   <div class="card">
+    <div class="card-header"><h2>定时任务</h2></div>
+    <div class="toggle-row" style="margin-bottom:12px">
+     <div class="toggle" id="schedToggle" onclick="toggleScheduler()"></div>
+     <span id="schedInfo" style="font-size:.82rem"><span class="inactive">定时任务已关闭</span></span>
+    </div>
+    <div class="control-row">
+     <div class="input-group" style="max-width:120px">
+      <label>间隔(小时)</label>
+      <input type="number" id="schedInterval" value="6" min="1" max="72">
+     </div>
+     <button class="btn btn-ghost btn-sm" onclick="saveScheduler()" style="margin-top:auto">保存配置</button>
+    </div>
+   </div>
+  </div>
+
+  <!-- Right panel: progress + results -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+   <div class="card">
+    <div class="card-header">
+     <h2>运行状态 <span class="status-badge status-idle" id="statusBadge">空闲</span></h2>
+    </div>
+    <div id="progressArea" style="font-size:.82rem;color:var(--text-dim)">就绪</div>
+   </div>
+
+   <div class="card" style="flex:1">
+    <div class="card-header">
+     <h2>抓取结果 <span class="count-badge" id="resultCount">0 条</span></h2>
+     <div>
+      <button class="btn btn-ghost btn-sm" onclick="refreshResults()" style="margin-right:6px">刷新</button>
+     </div>
+    </div>
+    <div class="filter-bar">
+     <select id="exportSource" onchange="refreshResults()">
+      <option value="">全部来源</option>
+     </select>
+    </div>
+    <div class="result-table-wrap">
+     <table class="result-table" id="resultTable">
+      <thead>
+       <tr>
+        <th class="col-summary">内容概况</th>
+        <th class="col-time">发布时间</th>
+        <th class="col-source">新闻来源</th>
+        <th class="col-link">链接</th>
+       </tr>
+      </thead>
+      <tbody id="resultBody">
+       <tr><td colspan="4"><div class="empty-state"><div class="icon">📰</div><p>暂无数据，点击"开始抓取"获取新闻</p></div></td></tr>
+      </tbody>
+     </table>
+    </div>
+    <div class="export-row">
+     <span style="font-size:.78rem;color:var(--text-dim)">导出:</span>
+     <button class="btn btn-ghost btn-sm" onclick="exportData('json')">JSON</button>
+     <button class="btn btn-ghost btn-sm" onclick="exportData('csv')">CSV</button>
+     <button class="btn btn-ghost btn-sm" onclick="exportData('excel')">Excel</button>
+    </div>
+   </div>
+
+   <!-- Log terminal -->
+   <div class="log-terminal" id="logTerminal">
+    <div style="color:var(--text-muted)">等待任务...</div>
+   </div>
+   <div class="resize-handle" id="resizeHandle"></div>
+  </div>
+ </div>
+</div>
+
+<script>
+// ---- State ----
+var sources = [];
+var selectedSources = new Set();
+var todayOnly = false;
+var running = false;
+var wsRetries = 0;
+
+// ---- Init ----
+async function init() {
+  try {
+    var resp = await fetch('/api/sources');
+    var data = await resp.json();
+    sources = data.sources;
+    renderSources();
+    sources.forEach(function(s) { selectedSources.add(s.key); });
+    renderSources();
+  } catch(e) { showToast('加载新闻源失败', 'error'); }
+  await checkScheduler();
+  await refreshResults();
+  connectWS();
+}
+
+function renderSources() {
+  var list = document.getElementById('sourceList');
+  list.innerHTML = '';
+  sources.forEach(function(s) {
+    var checked = selectedSources.has(s.key);
+    var div = document.createElement('div');
+    div.className = 'source-item' + (checked ? ' checked' : '');
+    div.innerHTML =
+      '<div class="source-check"></div>' +
+      '<input type="checkbox" value="' + escHtml(s.key) + '"' + (checked ? ' checked' : '') + '>' +
+      '<div class="source-info">' +
+        '<span class="source-label">' + escHtml(s.label) + '</span>' +
+        '<span class="source-url">' + escHtml(s.url) + '</span>' +
+      '</div>' +
+      '<div class="source-count" onclick="event.stopPropagation()">' +
+        '<label>条数</label>' +
+        '<input type="number" class="src-count" data-source="' + escHtml(s.key) + '" value="20" min="1" max="200">' +
+      '</div>';
+    div.addEventListener('click', function(e) {
+      if (selectedSources.has(s.key)) selectedSources.delete(s.key);
+      else selectedSources.add(s.key);
+      renderSources();
+    });
+    list.appendChild(div);
+  });
+}
+
+// ---- Crawl control ----
+function getSourceCounts() {
+  var counts = {};
+  document.querySelectorAll('.src-count').forEach(function(inp) {
+    counts[inp.dataset.source] = parseInt(inp.value) || 20;
+  });
+  return counts;
+}
+
+async function startCrawl() {
+  if (selectedSources.size === 0) { showToast('请选择新闻源', 'error'); return; }
+
+  var counts = getSourceCounts();
+  var selected = Array.from(selectedSources);
+  var allSame = true;
+  var firstCount = counts[selected[0]] || 20;
+  selected.forEach(function(k) { if ((counts[k] || 20) !== firstCount) allSame = false; });
+
+  try {
+    var resp = await fetch('/api/crawler/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        sources: selected,
+        max_count: allSame ? firstCount : counts,
+        today_only: todayOnly
+      })
+    });
+    if (!resp.ok) { var err = await resp.json(); showToast(err.detail || '启动失败', 'error'); return; }
+    showToast('任务已启动', 'success');
+  } catch(e) { showToast('请求失败', 'error'); }
+}
+
+async function stopCrawl() {
+  try {
+    var resp = await fetch('/api/crawler/stop', {method:'POST'});
+    if (!resp.ok) { var err = await resp.json(); showToast(err.detail || '停止失败', 'error'); return; }
+    showToast('任务已停止', 'success');
+  } catch(e) { showToast('请求失败', 'error'); }
+}
+
+function toggleToday() {
+  todayOnly = !todayOnly;
+  document.getElementById('todayToggle').classList.toggle('on', todayOnly);
+}
+
+// ---- Status polling ----
+async function updateProgress() {
+  try {
+    var resp = await fetch('/api/crawler/status');
+    var data = await resp.json();
+    running = data.status === 'running';
+
+    var badge = document.getElementById('statusBadge');
+    badge.textContent = data.status === 'running' ? '运行中' : data.status === 'error' ? '错误' : '空闲';
+    badge.className = 'status-badge status-' + data.status;
+
+    document.getElementById('startBtn').disabled = running;
+    document.getElementById('stopBtn').disabled = !running;
+
+    if (data.progress && Object.keys(data.progress).length > 0) {
+      var html = '';
+      for (var key in data.progress) {
+        var val = data.progress[key];
+        var cls = val.startsWith('done') ? 'done' : val === 'running' ? 'running' : val === 'error' ? 'error' : val === 'skipped' ? 'skipped' : 'pending';
+        html += '<div class="progress-row"><div class="progress-dot progress-' + cls + '"></div>' + escHtml(key) + ': ' + escHtml(val) + '</div>';
+      }
+      document.getElementById('progressArea').innerHTML = html;
+    }
+
+    // Auto-refresh results when running
+    if (running) refreshResults();
+  } catch(e) {}
+  setTimeout(updateProgress, 2000);
+}
+
+// ---- Results ----
+async function refreshResults() {
+  var source = document.getElementById('exportSource').value;
+  var url = '/api/crawler/results?limit=200';
+  if (source) url += '&source=' + encodeURIComponent(source);
+  try {
+    var resp = await fetch(url);
+    var data = await resp.json();
+    renderResults(data);
+    updateSourceFilter(data.sources || []);
+  } catch(e) {}
+}
+
+function renderResults(data) {
+  var tbody = document.getElementById('resultBody');
+  document.getElementById('resultCount').textContent = data.total + ' 条';
+
+  if (!data.items || data.items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty-state"><div class="icon">📰</div><p>暂无数据</p></div></td></tr>';
+    return;
+  }
+
+  var html = '';
+  data.items.forEach(function(item) {
+    html += '<tr>';
+    // 内容概况
+    html += '<td class="col-summary">';
+    html += '<div class="summary-text">' + escHtml(item.title) + '</div>';
+    if (item.original_title && item.original_title !== item.title) {
+      html += '<div class="orig-title">原标题: ' + escHtml(item.original_title) + '</div>';
+    }
+    html += '</td>';
+    // 发布时间
+    html += '<td class="col-time">' + escHtml(item.publish_time || item.crawled_at || '-') + '</td>';
+    // 新闻来源
+    html += '<td class="col-source"><span class="source-tag">' + escHtml(item.source) + '</span></td>';
+    // 链接
+    html += '<td class="col-link"><a class="btn-link" href="' + item.url + '" target="_blank" rel="noopener">查看</a></td>';
+    html += '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+function updateSourceFilter(srcs) {
+  var filter = document.getElementById('exportSource');
+  var current = filter.value;
+  filter.innerHTML = '<option value="">全部来源</option>';
+  var seen = new Set();
+  srcs.forEach(function(s) {
+    if (!seen.has(s)) {
+      seen.add(s);
+      filter.innerHTML += '<option value="' + escHtml(s) + '">' + escHtml(s) + '</option>';
+    }
+  });
+  filter.value = current;
+}
+
+async function exportData(format) {
+  var source = document.getElementById('exportSource').value;
+  try {
+    var resp = await fetch('/api/crawler/export', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({format: format, source: source || null}),
+    });
+    if (!resp.ok) { showToast('导出失败', 'error'); return; }
+    var blob = await resp.blob();
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'news_export.' + (format === 'excel' ? 'xlsx' : format);
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('已导出 ' + format.toUpperCase(), 'success');
+  } catch(e) { showToast('导出失败: ' + e.message, 'error'); }
+}
+
+function toggleScheduler() {
+  schedEnabled = !schedEnabled;
+  document.getElementById('schedToggle').classList.toggle('on', schedEnabled);
+  updateSchedInfo();
+}
+
+function updateSchedInfo() {
+  var info = document.getElementById('schedInfo');
+  if (schedEnabled) {
+    var hours = document.getElementById('schedInterval').value || 6;
+    info.innerHTML = '<span class="active">已启用 - 每' + escHtml(hours) + ' 小时自动刷新</span>';
+  } else {
+    info.innerHTML = '<span class="inactive">定时任务已关闭</span>';
+  }
+}
+
+document.getElementById('schedInterval').addEventListener('input', updateSchedInfo);
+
+async function saveScheduler() {
+  var interval = parseInt(document.getElementById('schedInterval').value) || 6;
+  var counts = getSourceCounts();
+  var selected = schedEnabled ? Array.from(selectedSources.size ? selectedSources : new Set(sources.map(function(s){return s.key;}))) : [];
+  var allSame = true;
+  if (selected.length > 0) {
+    var firstCount = counts[selected[0]] || 20;
+    selected.forEach(function(k) { if ((counts[k] || 20) !== firstCount) allSame = false; });
+  }
+  try {
+    var resp = await fetch('/api/crawler/scheduler', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        enabled: schedEnabled,
+        interval_hours: interval,
+        sources: selected,
+        max_count: allSame ? (selected.length > 0 ? firstCount : 20) : counts,
+        today_only: todayOnly
+      })
+    });
+    if (resp.ok) { showToast('定时配置已保存', 'success'); }
+  } catch(e) { showToast('保存失败', 'error'); }
+}
+
+async function checkScheduler() {
+  try {
+    var resp = await fetch('/api/crawler/scheduler');
+    var data = await resp.json();
+    if (data.enabled && data.config) {
+      schedEnabled = true;
+      document.getElementById('schedToggle').classList.add('on');
+      document.getElementById('schedInterval').value = data.config.interval_hours;
+      updateSchedInfo();
+    }
+  } catch(e) {}
+}
+
+function escUrl(s) { return String(s).replace(/\"/g, '&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg, type) {
+  var toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(function() { toast.remove(); }, 3000);
+}
+
+// ---- WebSocket for live logs ----
+function connectWS() {
+  var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  var wsUrl = proto + '//' + location.host + '/api/ws/logs';
+  var ws = new WebSocket(wsUrl);
+  ws.onmessage = function(e) {
+    wsRetries = 0;
+    try {
+      var log = JSON.parse(e.data);
+      appendLog(log);
+    } catch(ex) {}
+  };
+  ws.onclose = function() {
+    wsRetries++;
+    var delay = Math.min(wsRetries * 2000, 15000);
+    setTimeout(connectWS, delay);
+  };
+  ws.onerror = function() { ws.close(); };
+}
+
+function appendLog(log) {
+  var term = document.getElementById('logTerminal');
+  if (term.querySelector('div') && term.querySelector('div').textContent === '等待任务...') {
+    term.innerHTML = '';
+  }
+  var line = document.createElement('div');
+  line.className = 'log-' + log.level;
+  line.textContent = '[' + log.timestamp + '] ' + log.message;
+  term.appendChild(line);
+  term.scrollTop = term.scrollHeight;
+}
+
+// Panel resizing
+(function() {
+  var handle = document.getElementById('resizeHandle');
+  var terminal = document.querySelector('.log-terminal');
+  var isDragging = false;
+  var startY = 0;
+  var startHeight = 280;
+
+  handle.addEventListener('mousedown', function(e) {
+    isDragging = true;
+    startY = e.clientY;
+    startHeight = terminal.offsetHeight;
+    handle.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'ns-resize';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    var dy = e.clientY - startY;
+    var newHeight = Math.max(120, Math.min(800, startHeight + dy));
+    terminal.style.height = newHeight + 'px';
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (isDragging) {
+      isDragging = false;
+      handle.classList.remove('dragging');
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+    }
+  });
+
+  handle.addEventListener('touchstart', function(e) {
+    isDragging = true;
+    startY = e.touches[0].clientY;
+    startHeight = terminal.offsetHeight;
+    handle.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  document.addEventListener('touchmove', function(e) {
+    if (!isDragging) return;
+    var dy = e.touches[0].clientY - startY;
+    var newHeight = Math.max(120, Math.min(800, startHeight + dy));
+    terminal.style.height = newHeight + 'px';
+  });
+
+  document.addEventListener('touchend', function() {
+    isDragging = false;
+    handle.classList.remove('dragging');
+  });
+})();
+
+init();
+updateProgress();
+
+</script>
+</body>
+</html>
